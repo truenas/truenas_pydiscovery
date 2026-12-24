@@ -89,7 +89,7 @@ class Browser:
         self._sock: socket.socket | None = None
         self._seen: dict[str, BrowserResult] = {}
         self._queue: asyncio.Queue[BrowserResult] = asyncio.Queue()
-        self._task: asyncio.Task | None = None
+        self._task: asyncio.Task[None] | None = None
         self._stop = asyncio.Event()
 
     async def __aenter__(self) -> "Browser":

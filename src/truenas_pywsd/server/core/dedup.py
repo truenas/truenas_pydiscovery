@@ -39,7 +39,7 @@ class MessageDedup:
         self._entries.append((message_id, now))
         return False
 
-    def stats(self) -> dict:
+    def stats(self) -> dict[str, int | float]:
         """Summary of dedup state, for SIGUSR1 status dumps."""
         return {
             "tracked_ids": len(self._entries),

@@ -10,9 +10,10 @@ import asyncio
 import re
 import socket
 import xml.etree.ElementTree as ET
+from typing import Any
 from urllib.parse import urlparse
 
-import defusedxml.ElementTree as SafeET  # type: ignore[import-untyped]
+import defusedxml.ElementTree as SafeET  # type: ignore[import-untyped, unused-ignore]
 
 from truenas_pywsd.protocol.constants import (
     Action,
@@ -247,7 +248,7 @@ async def fetch_metadata(
     url: str,
     timeout: float = 5.0,
     endpoint: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """HTTP POST a Get request to a WSD metadata endpoint.
 
     *endpoint* is the ``wsa:To`` value to put on the Get envelope.

@@ -4,12 +4,12 @@ from __future__ import annotations
 import asyncio
 import logging
 from ipaddress import IPv4Address
-from typing import Iterable
+from typing import Any, Callable, Iterable
 
 from truenas_pydiscovery_utils.daemon import ConfigDaemon
 from truenas_pydiscovery_utils.status import StatusWriter
 
-from .config import DaemonConfig, get_netbios_name
+from .config import DaemonConfig, ServerConfig, get_netbios_name
 from .browse.announcer import BrowseAnnouncer
 from .core.defender import Defender
 from .core.nametable import NameTable
@@ -99,7 +99,7 @@ class NBNSServer(ConfigDaemon):
         self._dedup = PacketDedup()
         self._status = StatusWriter(config.rundir, logger)
 
-    async def _start(self, loop) -> None:
+    async def _start(self, loop: asyncio.AbstractEventLoop) -> None:
         logger.info(
             "Starting NetBIOS NS daemon: %s (workgroup %s)",
             self._netbios_name, self._workgroup,
@@ -432,7 +432,7 @@ class NBNSServer(ConfigDaemon):
         )
 
     def _write_status(self) -> None:
-        ifaces: dict[str, dict] = {}
+        ifaces: dict[str, dict[str, Any]] = {}
         for state in self._subnets:
             entry = ifaces.setdefault(
                 state.subnet.interface_name,
@@ -455,7 +455,7 @@ class NBNSServer(ConfigDaemon):
     # -- Interface setup ----------------------------------------------------
 
     async def _setup_subnet(
-        self, subnet: NbnsSubnet, loop,
+        self, subnet: NbnsSubnet, loop: asyncio.AbstractEventLoop,
     ) -> None:
         transport = self._transports.get(subnet.interface_name)
         if transport is None:
@@ -554,7 +554,7 @@ class NBNSServer(ConfigDaemon):
                     state.responder.handle_query(msg, source)
 
     def _find_subnet_for(
-        self, ifname: str, src_ip,
+        self, ifname: str, src_ip: IPv4Address,
     ) -> PerSubnetState | None:
         """Return the subnet state for *ifname* whose network covers *src_ip*.
 
@@ -573,7 +573,7 @@ class NBNSServer(ConfigDaemon):
         return fallback
 
 
-def _broadcast_sender(transport: NBNSTransport, subnet: NbnsSubnet):
+def _broadcast_sender(transport: NBNSTransport, subnet: NbnsSubnet) -> Callable[[NBNSMessage], None]:
     """Build a send-broadcast callable targeting this subnet's bcast addr."""
     dst = (str(subnet.broadcast), NBNS_PORT)
 
@@ -583,7 +583,7 @@ def _broadcast_sender(transport: NBNSTransport, subnet: NbnsSubnet):
     return send
 
 
-def _dgram_broadcast_sender(transport: NBNSTransport, subnet: NbnsSubnet):
+def _dgram_broadcast_sender(transport: NBNSTransport, subnet: NbnsSubnet) -> Callable[[bytes], None]:
     """Build a send-datagram callable targeting this subnet's bcast addr."""
     dst = (str(subnet.broadcast), DGRAM_PORT)
 
@@ -620,7 +620,7 @@ async def _register_records(
 
 
 def _expected_name_records(
-    server_cfg, netbios_name: str, workgroup: str,
+    server_cfg: ServerConfig, netbios_name: str, workgroup: str,
 ) -> set[NameRecord]:
     """Full set of (name, type, is_group) registrations implied by *cfg*.
 

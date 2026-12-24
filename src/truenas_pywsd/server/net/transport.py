@@ -11,6 +11,7 @@ import socket
 import struct
 from typing import Callable
 
+from truenas_pydiscovery_utils.sockaddr import SockAddr
 from truenas_pywsd.protocol.constants import (
     WSD_MAX_LEN,
     WSD_MCAST_V4,
@@ -26,7 +27,7 @@ logger = logging.getLogger(__name__)
 _IP_MULTICAST_ALL = 49
 _IPV6_MULTICAST_ALL = 29
 
-MessageHandler = Callable[[bytes, tuple, str], None]
+MessageHandler = Callable[[bytes, SockAddr, str], None]
 
 
 class WSDTransport:
@@ -130,7 +131,7 @@ class WSDTransport:
                     self._ifname, e,
                 )
 
-    def send_unicast(self, data: bytes, addr: tuple) -> None:
+    def send_unicast(self, data: bytes, addr: SockAddr) -> None:
         """Send data to a specific address."""
         if ":" in addr[0]:
             sock = self._sock_v6

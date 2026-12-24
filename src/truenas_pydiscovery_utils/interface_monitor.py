@@ -51,6 +51,7 @@ import logging
 import socket
 import struct
 from dataclasses import dataclass
+from ipaddress import IPv4Interface, IPv6Interface
 from typing import Any, Callable, Coroutine
 
 from .netlink_addr import enumerate_all_addresses, netlink_dump
@@ -165,7 +166,10 @@ def read_link_states() -> dict[int, bool]:
 
 # The interfaces by index and name, and the usable addresses (with
 # their prefixes) of each interface that has any.
-InterfaceState = tuple[frozenset, frozenset]
+InterfaceState = tuple[
+    frozenset[tuple[int, str]],
+    frozenset[tuple[int, frozenset[IPv4Interface], frozenset[IPv6Interface]]],
+]
 
 
 def read_interface_state() -> InterfaceState:
@@ -257,7 +261,7 @@ class InterfaceMonitor:
         self._link_up: dict[int, bool] = {}
         # What the subscribers last had reason to act on.
         self._state: InterfaceState = (frozenset(), frozenset())
-        self._tasks: set[asyncio.Task] = set()
+        self._tasks: set[asyncio.Task[None]] = set()
 
     def start(self, loop: asyncio.AbstractEventLoop) -> None:
         """Subscribe, read the current state, and start listening.
@@ -377,6 +381,6 @@ class InterfaceMonitor:
         self._state = state
         self._on_change()
 
-    def _track(self, task: asyncio.Task) -> None:
+    def _track(self, task: asyncio.Task[None]) -> None:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)

@@ -17,8 +17,9 @@ from ipaddress import (
     IPv6Interface,
     ip_address,
 )
-from typing import Callable
+from typing import Any, Callable, Coroutine
 
+from truenas_pydiscovery_utils.sockaddr import SockAddr
 from truenas_pywsd.protocol.constants import (
     Action,
     DeviceType,
@@ -41,7 +42,7 @@ from .dedup import MessageDedup
 
 logger = logging.getLogger(__name__)
 
-SendUnicastFn = Callable[[bytes, tuple], None]
+SendUnicastFn = Callable[[bytes, SockAddr], None]
 
 
 class WSDResponder:
@@ -130,9 +131,9 @@ class WSDResponder:
         # the SOAP-over-UDP retransmissions reuse the same datagram).
         self._instance_id = instance_id
         self._next_message_number = next_message_number
-        self._tasks: list[asyncio.Task] = []
+        self._tasks: list[asyncio.Task[None]] = []
 
-    def _is_on_link(self, source: tuple) -> bool:
+    def _is_on_link(self, source: SockAddr) -> bool:
         """Return True if *source* is reachable on our interface.
 
         Decision rules:
@@ -164,7 +165,7 @@ class WSDResponder:
         return False
 
     def handle_message(
-        self, envelope: SOAPEnvelope, source: tuple,
+        self, envelope: SOAPEnvelope, source: SockAddr,
     ) -> None:
         """Process a parsed SOAP envelope and schedule response if needed."""
         if self._dedup.is_duplicate(envelope.message_id):
@@ -201,7 +202,7 @@ class WSDResponder:
             task.cancel()
         self._tasks.clear()
 
-    def _spawn_response_task(self, coro) -> None:
+    def _spawn_response_task(self, coro: Coroutine[Any, Any, None]) -> None:
         """Schedule *coro* as a background task and remove it from
         ``_tasks`` when it finishes.
 
@@ -218,7 +219,7 @@ class WSDResponder:
         )
 
     async def _respond_probe(
-        self, relates_to: str, source: tuple,
+        self, relates_to: str, source: SockAddr,
     ) -> None:
         """Send ProbeMatch after a random delay, then retransmit per
         SOAP-over-UDP 1.1 §3.4.
@@ -252,7 +253,7 @@ class WSDResponder:
         logger.debug("ProbeMatch sent to %s", source[0])
 
     async def _respond_resolve(
-        self, relates_to: str, source: tuple,
+        self, relates_to: str, source: SockAddr,
     ) -> None:
         """Send ResolveMatch without an application-level delay.
 
@@ -275,7 +276,7 @@ class WSDResponder:
         logger.debug("ResolveMatch sent to %s", source[0])
 
     async def _retransmit_unicast(
-        self, data: bytes, addr: tuple,
+        self, data: bytes, addr: SockAddr,
     ) -> None:
         """Unicast retransmission with exponential backoff (SOAP-over-UDP 1.1 s3.4)."""
         delay = random.uniform(UDP_MIN_DELAY, UDP_MAX_DELAY)

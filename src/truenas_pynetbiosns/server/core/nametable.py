@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address
+from typing import Any
 
 from truenas_pynetbiosns.protocol.constants import NBFlag
 from truenas_pynetbiosns.protocol.name import NetBIOSName
@@ -81,7 +82,7 @@ class NameTable:
         """Return only successfully registered entries."""
         return [e for e in self._entries.values() if e.registered]
 
-    def stats(self) -> dict:
+    def stats(self) -> dict[str, Any]:
         """Summary of table contents, for SIGUSR1 status dumps."""
         registered = 0
         unique = 0

@@ -21,8 +21,11 @@ from typing import Callable, Sequence
 
 from truenas_pydiscovery_utils.composite import CompositeDaemon
 from truenas_pydiscovery_utils.daemon import BaseDaemon
+from truenas_pymdns.server.config import DaemonConfig as MdnsConfig
 from truenas_pymdns.server.server import MDNSServer
+from truenas_pynetbiosns.server.config import DaemonConfig as NbnsConfig
 from truenas_pynetbiosns.server.server import NBNSServer
+from truenas_pywsd.server.config import DaemonConfig as WsdConfig
 from truenas_pywsd.server.server import WSDServer
 
 from .config import UnifiedConfig
@@ -70,7 +73,9 @@ def build_composite_daemon(
     )
 
 
-def _child_sub_config(config: UnifiedConfig, child_name: str):
+def _child_sub_config(
+    config: UnifiedConfig, child_name: str,
+) -> MdnsConfig | NbnsConfig | WsdConfig | None:
     """Project the unified config down to the sub-config for *child_name*.
 
     Returns ``None`` when the protocol is disabled in the new config;

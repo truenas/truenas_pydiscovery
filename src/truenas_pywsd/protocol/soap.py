@@ -13,7 +13,7 @@ import uuid
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-import defusedxml.ElementTree as SafeET  # type: ignore[import-untyped]
+import defusedxml.ElementTree as SafeET  # type: ignore[import-untyped, unused-ignore]
 
 from .constants import (
     Attribute, Element, NS_MAP, Prefix, URN_PREFIX, WellKnownURI,
@@ -136,9 +136,10 @@ def build_envelope(
 
     tree = ET.ElementTree(envelope)
     ET.indent(tree, space="")
-    return ET.tostring(
+    wire: bytes = ET.tostring(
         envelope, encoding="utf-8", xml_declaration=True,
     )
+    return wire
 
 
 def _declare_text_only_namespaces(envelope: ET.Element) -> None:

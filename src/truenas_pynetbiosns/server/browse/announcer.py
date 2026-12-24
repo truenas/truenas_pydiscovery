@@ -159,7 +159,7 @@ def build_election_request(
     return bytes(buf)
 
 
-def parse_election_request(payload: bytes) -> dict | None:
+def parse_election_request(payload: bytes) -> dict[str, int | str] | None:
     """Parse an ElectionRequest payload; return ``None`` if malformed."""
     if len(payload) < 1 + 1 + 4 + 4 + 4 + 1:
         return None
@@ -242,7 +242,7 @@ class BrowseAnnouncer:
         self._workgroup = workgroup
         self._server_string = server_string
         self._source_ip = source_ip
-        self._task: asyncio.Task | None = None
+        self._task: asyncio.Task[None] | None = None
 
     def start(self) -> None:
         """Start the announcement loop."""

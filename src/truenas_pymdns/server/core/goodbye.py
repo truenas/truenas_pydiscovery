@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Callable
 
 from truenas_pymdns.protocol.constants import GOODBYE_COUNT
 from truenas_pymdns.protocol.message import MDNSMessage
@@ -10,7 +11,7 @@ from truenas_pymdns.protocol.records import MDNSRecord
 logger = logging.getLogger(__name__)
 
 
-def send_goodbye(send_fn, records: list[MDNSRecord]) -> None:
+def send_goodbye(send_fn: Callable[[MDNSMessage], None], records: list[MDNSRecord]) -> None:
     """Send goodbye packets (TTL=0) for all registered records.
 
     Per RFC 6762 Section 10.1: on shutdown, multicast all records

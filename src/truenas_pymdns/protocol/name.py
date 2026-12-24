@@ -138,4 +138,4 @@ def decode_name(data: bytes | bytearray, offset: int) -> tuple[str, int]:
             f"DNS name too long ({len(name)} > {DNS_MAX_NAME_LENGTH})"
         )
 
-    return name, first_jump_offset  # type: ignore[return-value]
+    return name, first_jump_offset

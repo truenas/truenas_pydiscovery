@@ -30,7 +30,7 @@ def lexicographic_compare(
         = 0: identical → cooperating responder, continue probing.
         < 0: ours is smaller → we lose, must rename.
     """
-    def sort_key(r: MDNSRecord) -> tuple:
+    def sort_key(r: MDNSRecord) -> tuple[int, int, bytes]:
         return (r.key.rclass.value, r.key.rtype.value, r.rdata_wire())
 
     sorted_ours = sorted(ours, key=sort_key)

@@ -23,6 +23,7 @@ import random
 import time
 from typing import Callable
 
+from truenas_pydiscovery_utils.sockaddr import SockAddr
 from truenas_pymdns.protocol.constants import (
     MDNS_PORT,
     MULTICAST_RATE_LIMIT,
@@ -33,7 +34,7 @@ from truenas_pymdns.protocol.constants import (
     TC_DEFER_MIN,
 )
 from truenas_pymdns.protocol.message import MDNSMessage
-from truenas_pymdns.protocol.records import MDNSRecord, PTRRecordData, SRVRecordData
+from truenas_pymdns.protocol.records import MDNSRecord, PTRRecordData, RecordData, SRVRecordData
 from ..core.entry_group import OwnedRecord
 from ..service.registry import ServiceRegistry
 
@@ -59,7 +60,7 @@ class Responder:
     def __init__(
         self,
         send_fn: Callable[[MDNSMessage], None],
-        unicast_send_fn: Callable[[MDNSMessage, tuple], None],
+        unicast_send_fn: Callable[[MDNSMessage, SockAddr], None],
         registry: ServiceRegistry,
     ) -> None:
         self._send = send_fn
@@ -79,7 +80,7 @@ class Responder:
     def handle_query(
         self,
         message: MDNSMessage,
-        source: tuple,
+        source: SockAddr,
         interface_index: int,
     ) -> None:
         """Process incoming query and schedule responses (RFC 6762 s6)."""
@@ -145,7 +146,7 @@ class Responder:
     def handle_probe_query(
         self,
         message: MDNSMessage,
-        source: tuple,
+        source: SockAddr,
         interface_index: int,
     ) -> None:
         """RFC 6762 s8.1: defend our names against probes without delay."""
@@ -323,7 +324,7 @@ class Responder:
     ) -> list[MDNSRecord]:
         """RFC 6763 s12: when returning PTR, include SRV+TXT+A/AAAA."""
         additionals: list[MDNSRecord] = []
-        seen_keys: set[tuple] = set()
+        seen_keys: set[tuple[str, int, RecordData]] = set()
 
         for ans in answers:
             if (ans.key.rtype == QType.PTR
@@ -359,7 +360,7 @@ class Responder:
 
     def _address_records_for(
         self, hostname: str, interface_index: int,
-        seen_keys: set[tuple],
+        seen_keys: set[tuple[str, int, RecordData]],
     ) -> list[MDNSRecord]:
         result: list[MDNSRecord] = []
         for rtype in (QType.A, QType.AAAA):
@@ -388,7 +389,7 @@ class Responder:
         ))
 
     @staticmethod
-    def _record_key(rr: MDNSRecord) -> tuple:
+    def _record_key(rr: MDNSRecord) -> tuple[str, int, RecordData]:
         """Identity used to keep an additional from being attached twice.
 
         Keyed on (name, type, rdata): name and type alone identify an

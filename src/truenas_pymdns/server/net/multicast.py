@@ -75,7 +75,7 @@ def create_v4_socket(
         # Receive TTL in ancillary data for validation
         sock.setsockopt(socket.IPPROTO_IP, IP_RECVTTL, 1)
         # Receive packet info (which interface packet arrived on)
-        sock.setsockopt(socket.IPPROTO_IP, socket.IP_PKTINFO, 1)  # type: ignore[attr-defined]
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_PKTINFO, 1)
         # Bind to specific interface
         sock.setsockopt(
             socket.SOL_SOCKET,

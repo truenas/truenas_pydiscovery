@@ -35,6 +35,7 @@ import time
 from dataclasses import dataclass, replace
 from typing import Callable
 
+from truenas_pydiscovery_utils.sockaddr import SockAddr
 from truenas_pymdns.protocol.constants import (
     CONFLICT_RATE_BACKOFF,
     CONFLICT_RATE_MAX,
@@ -63,7 +64,7 @@ class ProbingSession:
     """Tracks state for one in-flight probing attempt."""
     records: list[MDNSRecord]
     names: set[str]
-    future: asyncio.Future
+    future: asyncio.Future[bool]
     # Probes sent since the sequence last (re)started.  Zero means no
     # probe of this sequence is out yet, and RFC 6762 §8.1 ignores the
     # responses that arrive then (``_response_conflicts``).
@@ -101,7 +102,7 @@ class Prober:
         # Aggregation: sessions waiting for the first probe cycle
         self._pending_sessions: list[ProbingSession] = []
         self._loop: asyncio.AbstractEventLoop | None = None
-        self._probe_task: asyncio.Task | None = None
+        self._probe_task: asyncio.Task[None] | None = None
         # RFC 6762 s8.2: global "no probes until this monotonic time"
         # clock, bumped by SIMULTANEOUS_PROBE_DEFER seconds whenever a
         # session loses a probe tiebreak.  Modeled on Apple
@@ -163,7 +164,7 @@ class Prober:
         finally:
             self._sessions.pop(session_key, None)
 
-    def handle_incoming(self, message: MDNSMessage, source: tuple) -> None:
+    def handle_incoming(self, message: MDNSMessage, source: SockAddr) -> None:
         """Check *message* against every probe in flight.
 
         A response is a conflict on the terms of RFC 6762 §8.1
@@ -258,7 +259,7 @@ class Prober:
         # theirs``: below zero our data is the earlier one, and loses.
         return lexicographic_compare(our_unique, theirs) < 0
 
-    def _lose(self, session: ProbingSession, source: tuple) -> None:
+    def _lose(self, session: ProbingSession, source: SockAddr) -> None:
         """*session* met a conflict: defer and probe again, or rename."""
         self._record_conflict()
         session.conflicts_seen += 1

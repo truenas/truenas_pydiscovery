@@ -5,6 +5,7 @@ import argparse
 import asyncio
 import json
 import sys
+from typing import Any
 
 from ..query import (
     discover_devices,
@@ -45,7 +46,7 @@ async def _process_endpoint(
     endpoint: str,
     xaddrs: str,
     args: argparse.Namespace,
-) -> dict:
+) -> dict[str, Any]:
     """Resolve XAddrs (if absent) and fetch metadata for *endpoint*.
 
     Runs per-endpoint Resolve and Get concurrently with other
@@ -53,7 +54,7 @@ async def _process_endpoint(
     the discovery — a slow Resolve on host A used to burn the full
     ``args.timeout`` before host B's metadata fetch even started.
     """
-    data: dict = {"endpoint": endpoint}
+    data: dict[str, Any] = {"endpoint": endpoint}
 
     # Windows hosts omit XAddrs from ProbeMatches by default for
     # privacy; when the caller asked to resolve and we don't have
@@ -88,7 +89,7 @@ async def _process_endpoint(
     return data
 
 
-def _emit(data: dict, args: argparse.Namespace) -> None:
+def _emit(data: dict[str, Any], args: argparse.Namespace) -> None:
     if args.json_output:
         print(json.dumps(data), flush=True)
         return

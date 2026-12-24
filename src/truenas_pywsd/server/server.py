@@ -6,6 +6,7 @@ import logging
 import time
 import uuid
 
+from truenas_pydiscovery_utils.sockaddr import SockAddr
 from truenas_pydiscovery_utils.daemon import ConfigDaemon
 from truenas_pydiscovery_utils.status import StatusWriter
 
@@ -502,7 +503,7 @@ class WSDServer(ConfigDaemon):
     # -- Message handling ---------------------------------------------------
 
     def _handle_message(
-        self, data: bytes, source: tuple, ifname: str,
+        self, data: bytes, source: SockAddr, ifname: str,
     ) -> None:
         """Parse incoming UDP datagram and dispatch to the interface responder."""
         ifstate = None

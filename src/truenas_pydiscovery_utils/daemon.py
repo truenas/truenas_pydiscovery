@@ -67,7 +67,7 @@ class BaseDaemon:
         self._started = False
         self._reload_pending = False
         self._reconcile_pending = False
-        self._work_task: asyncio.Task | None = None
+        self._work_task: asyncio.Task[None] | None = None
         # What ``_work_task`` is running, for the log.
         self._work_label = ""
 

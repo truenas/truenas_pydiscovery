@@ -5,6 +5,7 @@ import argparse
 import asyncio
 import json
 import sys
+from typing import Any
 
 from truenas_pymdns.protocol.constants import QType
 from ..query import (
@@ -61,7 +62,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _emit(args: argparse.Namespace, data: dict) -> None:
+def _emit(args: argparse.Namespace, data: dict[str, Any]) -> None:
     if args.json_output:
         print(json.dumps(data), flush=True)
     else:
@@ -127,7 +128,7 @@ async def async_main(args: argparse.Namespace) -> int:
                 else:
                     instance = target
 
-                data: dict = {"target": target, "instance": instance}
+                data: dict[str, Any] = {"target": target, "instance": instance}
 
                 if args.resolve and instance:
                     info = extract_service_info(

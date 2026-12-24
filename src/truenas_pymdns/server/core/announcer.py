@@ -24,7 +24,7 @@ class Announcer:
 
     def __init__(self, send_fn: Callable[[MDNSMessage], None]) -> None:
         self._send = send_fn
-        self._tasks: list[asyncio.Task] = []
+        self._tasks: list[asyncio.Task[None]] = []
 
     async def announce(
         self, records: list[MDNSRecord], count: int = ANNOUNCE_COUNT,
@@ -54,7 +54,7 @@ class Announcer:
 
     def schedule_announce(
         self, records: list[MDNSRecord], count: int = ANNOUNCE_COUNT,
-    ) -> asyncio.Task:
+    ) -> asyncio.Task[None]:
         """Schedule an announcement sequence as a background task."""
         task = asyncio.create_task(self.announce(records, count=count))
         self._tasks.append(task)

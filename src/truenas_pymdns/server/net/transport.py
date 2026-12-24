@@ -7,6 +7,7 @@ import socket
 import struct
 from typing import Callable
 
+from truenas_pydiscovery_utils.sockaddr import SockAddr
 from truenas_pymdns.protocol.constants import (
     CMSG_BUFSIZE,
     MDNS_IPV4_ADDR,
@@ -30,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 # Message handler signature: (message, source_addr, interface_index)
-MessageHandler = Callable[[MDNSMessage, tuple, int], None]
+MessageHandler = Callable[[MDNSMessage, SockAddr, int], None]
 
 
 class MDNSTransport:
@@ -153,7 +154,7 @@ class MDNSTransport:
         return self._sock_v6 is not None
 
     def send_message(
-        self, message: MDNSMessage, unicast_addr: tuple | None = None
+        self, message: MDNSMessage, unicast_addr: SockAddr | None = None
     ) -> None:
         """Send a message via multicast, or unicast if *unicast_addr* is given."""
         wire = message.to_wire()
@@ -262,7 +263,8 @@ class MDNSTransport:
                     socket.IP_TTL, IP_RECVTTL,
                 ):
                     if len(cmsg_data) >= 4:
-                        return struct.unpack("=i", cmsg_data[:4])[0]
+                        ttl: int = struct.unpack("=i", cmsg_data[:4])[0]
+                        return ttl
                     elif len(cmsg_data) >= 1:
                         return cmsg_data[0]
             elif family == socket.AF_INET6:
@@ -271,5 +273,6 @@ class MDNSTransport:
                     and cmsg_type == socket.IPV6_HOPLIMIT
                 ):
                     if len(cmsg_data) >= 4:
-                        return struct.unpack("=i", cmsg_data[:4])[0]
+                        hop_limit: int = struct.unpack("=i", cmsg_data[:4])[0]
+                        return hop_limit
         return None

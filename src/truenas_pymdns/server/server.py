@@ -6,6 +6,7 @@ import logging
 import time
 from ipaddress import IPv6Address
 
+from truenas_pydiscovery_utils.sockaddr import SockAddr
 from truenas_pydiscovery_utils.daemon import ConfigDaemon
 from truenas_pydiscovery_utils.status import StatusWriter
 
@@ -124,7 +125,7 @@ class MDNSServer(ConfigDaemon):
         self._status = StatusWriter(config.rundir, logger)
         # Tracks in-flight conflict-resolution tasks spawned by
         # _on_conflict() so they can be cancelled on shutdown.
-        self._conflict_tasks: list[asyncio.Task] = []
+        self._conflict_tasks: list[asyncio.Task[None]] = []
         # True while a §9 host rename is re-registering the whole
         # registry.  A conflict raised against the half-published
         # records is dropped rather than queued: renaming again from
@@ -155,13 +156,13 @@ class MDNSServer(ConfigDaemon):
         # currently-pending _on_link_up task (used to coalesce
         # multiple flaps into a single re-probe).
         self._last_link_up: dict[int, float] = {}
-        self._pending_link_ups: dict[int, asyncio.Task] = {}
+        self._pending_link_ups: dict[int, asyncio.Task[None]] = {}
         # In-flight announcement tasks per registered group (keyed by
         # id(group)).  Lets the reload paths cancel a specific group's
         # ~7 s announce sequence before goodbye + re-register, so a
         # straggler tick can't re-multicast old-name records after the
         # goodbye that withdrew them (RFC 6762 §8.4 / §10.1).
-        self._announce_tasks: dict[int, list[asyncio.Task]] = {}
+        self._announce_tasks: dict[int, list[asyncio.Task[None]]] = {}
 
     async def _start(self, loop: asyncio.AbstractEventLoop) -> None:
         logger.info("Starting mDNS daemon: %s", self._fqdn)
@@ -304,7 +305,7 @@ class MDNSServer(ConfigDaemon):
         )
 
     def _handle_message(
-        self, message: MDNSMessage, source: tuple, ifindex: int,
+        self, message: MDNSMessage, source: SockAddr, ifindex: int,
     ) -> None:
         ifstate = self._interfaces.get(ifindex)
         if ifstate is None:
@@ -525,7 +526,7 @@ class MDNSServer(ConfigDaemon):
                 self._track_announce(group, task)
 
     def _track_announce(
-        self, group: EntryGroup, task: asyncio.Task,
+        self, group: EntryGroup, task: asyncio.Task[None],
     ) -> None:
         """Record *task* as an in-flight announce for *group* so a
         reload can cancel just this group's stragglers."""
@@ -535,7 +536,7 @@ class MDNSServer(ConfigDaemon):
             lambda t: self._untrack_announce(gid, t)
         )
 
-    def _untrack_announce(self, gid: int, task: asyncio.Task) -> None:
+    def _untrack_announce(self, gid: int, task: asyncio.Task[None]) -> None:
         tasks = self._announce_tasks.get(gid)
         if tasks and task in tasks:
             tasks.remove(task)
@@ -762,7 +763,7 @@ class MDNSServer(ConfigDaemon):
                         ifstate.announcer.schedule_announce([ow.record])
 
     def _check_established_conflicts(
-        self, message: MDNSMessage, ifindex: int, source: tuple = (),
+        self, message: MDNSMessage, ifindex: int, source: SockAddr | tuple[()] = (),
     ) -> None:
         """RFC 6762 §9 / BCT II.6 "SUBSEQUENT CONFLICT".
 
@@ -876,7 +877,7 @@ class MDNSServer(ConfigDaemon):
             )
 
     def _discard_known_unique_conflict(
-        self, owned: list[OwnedRecord], peer: MDNSRecord, source: tuple,
+        self, owned: list[OwnedRecord], peer: MDNSRecord, source: SockAddr | tuple[()],
     ) -> None:
         """Withdraw an un-probed unique record a peer has contradicted.
 

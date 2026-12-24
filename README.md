@@ -57,6 +57,7 @@ src/
     sd_notify.py                # systemd notifications (READY/RELOADING)
     logger.py                   # Non-blocking syslog via QueueHandler/QueueListener
     status.py                   # Atomic JSON status writer
+    sockaddr.py                 # SockAddr: IPv4/IPv6 socket address type
     entry_point.py              # Common CLI boilerplate (-c/-v flags)
 ```
 

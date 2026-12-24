@@ -12,6 +12,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 
 class StatusWriter:
@@ -28,7 +29,7 @@ class StatusWriter:
         """Increment a named counter by *n*."""
         self._counters[counter] = self._counters.get(counter, 0) + n
 
-    def write(self, server_state: dict) -> bool:
+    def write(self, server_state: dict[str, Any]) -> bool:
         """Write status.json atomically (write to tmp + rename).
 
         Returns True on success, False on any filesystem or JSON

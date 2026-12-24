@@ -87,7 +87,7 @@ class RecordData:
     this module can reference ``data._identity`` without per-site
     ``cast()`` contortions.
     """
-    _identity: tuple = ()
+    _identity: tuple[object, ...] = ()
     _hash: int = 0
 
     def to_wire(self, _buf: bytearray | None = None,
@@ -136,7 +136,7 @@ class RecordData:
 class ARecordData(RecordData):
     """A record: 4-byte IPv4 address (RFC 1035 s3.4.1)."""
     address: IPv4Address
-    _identity: tuple = field(init=False, repr=False, compare=False, default=())
+    _identity: tuple[object, ...] = field(init=False, repr=False, compare=False, default=())
     _hash: int = field(init=False, repr=False, compare=False, default=0)
 
     def __post_init__(self) -> None:
@@ -152,7 +152,8 @@ class ARecordData(RecordData):
     def __hash__(self) -> int:
         return self._hash
 
-    def to_wire(self, _buf=None, _compression=None) -> bytes:
+    def to_wire(self, _buf: bytearray | None = None,
+                _compression: dict[str, int] | None = None) -> bytes:
         return self.address.packed
 
     @classmethod
@@ -166,7 +167,7 @@ class ARecordData(RecordData):
 class AAAARecordData(RecordData):
     """AAAA record: 16-byte IPv6 address (RFC 3596)."""
     address: IPv6Address
-    _identity: tuple = field(init=False, repr=False, compare=False, default=())
+    _identity: tuple[object, ...] = field(init=False, repr=False, compare=False, default=())
     _hash: int = field(init=False, repr=False, compare=False, default=0)
 
     def __post_init__(self) -> None:
@@ -182,7 +183,8 @@ class AAAARecordData(RecordData):
     def __hash__(self) -> int:
         return self._hash
 
-    def to_wire(self, _buf=None, _compression=None) -> bytes:
+    def to_wire(self, _buf: bytearray | None = None,
+                _compression: dict[str, int] | None = None) -> bytes:
         return self.address.packed
 
     @classmethod
@@ -196,7 +198,7 @@ class AAAARecordData(RecordData):
 class PTRRecordData(RecordData):
     """PTR record: domain name pointer (RFC 1035 s3.3.12)."""
     target: str
-    _identity: tuple = field(init=False, repr=False, compare=False, default=())
+    _identity: tuple[object, ...] = field(init=False, repr=False, compare=False, default=())
     _hash: int = field(init=False, repr=False, compare=False, default=0)
 
     def __post_init__(self) -> None:
@@ -215,7 +217,8 @@ class PTRRecordData(RecordData):
     def __hash__(self) -> int:
         return self._hash
 
-    def to_wire(self, buf=None, compression=None) -> bytes:
+    def to_wire(self, buf: bytearray | None = None,
+                compression: dict[str, int] | None = None) -> bytes:
         if buf is not None:
             # Encode directly into the main buffer so compression
             # offsets are correct relative to the full message.
@@ -239,7 +242,7 @@ class SRVRecordData(RecordData):
     weight: int
     port: int
     target: str
-    _identity: tuple = field(init=False, repr=False, compare=False, default=())
+    _identity: tuple[object, ...] = field(init=False, repr=False, compare=False, default=())
     _hash: int = field(init=False, repr=False, compare=False, default=0)
 
     def __post_init__(self) -> None:
@@ -258,7 +261,8 @@ class SRVRecordData(RecordData):
     def __hash__(self) -> int:
         return self._hash
 
-    def to_wire(self, buf=None, compression=None) -> bytes:
+    def to_wire(self, buf: bytearray | None = None,
+                compression: dict[str, int] | None = None) -> bytes:
         tmp: bytearray = bytearray()
         tmp.extend(struct.pack("!HHH", self.priority, self.weight, self.port))
         # RFC 6762 s18.14: SRV target MUST NOT use name compression
@@ -279,7 +283,7 @@ class SRVRecordData(RecordData):
 class TXTRecordData(RecordData):
     """TXT record: length-prefixed key=value strings (RFC 6763 s6)."""
     entries: tuple[bytes, ...]
-    _identity: tuple = field(init=False, repr=False, compare=False, default=())
+    _identity: tuple[object, ...] = field(init=False, repr=False, compare=False, default=())
     _hash: int = field(init=False, repr=False, compare=False, default=0)
 
     def __post_init__(self) -> None:
@@ -305,7 +309,8 @@ class TXTRecordData(RecordData):
     def __hash__(self) -> int:
         return self._hash
 
-    def to_wire(self, _buf=None, _compression=None) -> bytes:
+    def to_wire(self, _buf: bytearray | None = None,
+                _compression: dict[str, int] | None = None) -> bytes:
         parts: bytearray = bytearray()
         if not self.entries:
             # RFC 6763 s6: empty TXT is a single zero-length string
@@ -347,7 +352,7 @@ class TXTRecordData(RecordData):
 class GenericRecordData(RecordData):
     """Fallback for unknown record types — stores raw rdata bytes."""
     raw: bytes
-    _identity: tuple = field(init=False, repr=False, compare=False, default=())
+    _identity: tuple[object, ...] = field(init=False, repr=False, compare=False, default=())
     _hash: int = field(init=False, repr=False, compare=False, default=0)
 
     def __post_init__(self) -> None:
@@ -363,7 +368,8 @@ class GenericRecordData(RecordData):
     def __hash__(self) -> int:
         return self._hash
 
-    def to_wire(self, _buf=None, _compression=None) -> bytes:
+    def to_wire(self, _buf: bytearray | None = None,
+                _compression: dict[str, int] | None = None) -> bytes:
         return self.raw
 
     @classmethod

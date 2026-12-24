@@ -13,6 +13,7 @@ import signal
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 DEFAULT_RUNDIR = Path("/run/truenas-discovery")
 PIDFILE_NAME = "truenas-discoveryd.pid"
@@ -124,9 +125,10 @@ def _wait_for_refresh(
     return True
 
 
-def _read_json(path: Path) -> dict | None:
+def _read_json(path: Path) -> dict[str, Any] | None:
     try:
-        return json.loads(path.read_text())
+        body: dict[str, Any] = json.loads(path.read_text())
+        return body
     except FileNotFoundError:
         return None
     except (OSError, ValueError) as e:
@@ -164,7 +166,7 @@ def _run(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
 
-    children: dict[str, dict] = {}
+    children: dict[str, dict[str, Any]] = {}
     for name, path in child_paths:
         body = _read_json(path)
         if body is not None:
